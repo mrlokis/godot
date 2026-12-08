@@ -97,6 +97,22 @@ Patches:
 - `0007-unused-value.patch` ([GH-125561](https://github.com/godotengine/godot/pull/125561))
 
 
+## box2d
+
+- Upstream: https://github.com/erincatto/box2d
+- Version: 3.3.0 (4f5245d96d23c235d2a185cbeee1b0d3f4182322, 2026)
+- License: MIT
+
+Files extracted from upstream source:
+
+- `include/box2d/` folder
+- `src/` folder
+- `LICENSE`
+
+The library is compiled from the vendored sources by the `box2d_physics`
+module; see `modules/box2d_physics/README.md`.
+
+
 ## box3d
 
 - Upstream: https://github.com/erincatto/box3d

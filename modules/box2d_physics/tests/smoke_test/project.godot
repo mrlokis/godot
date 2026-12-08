@@ -1,0 +1,15 @@
+; Engine configuration file.
+[application]
+
+config/name="Box2D Physics Smoke Test"
+run/main_scene="res://main.tscn"
+
+[physics]
+
+2d/physics_engine="Box2D"
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

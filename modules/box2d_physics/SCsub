@@ -1,0 +1,60 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+Import("env")
+Import("env_modules")
+
+env_box2d = env_modules.Clone()
+
+thirdparty_dir = "#thirdparty/box2d/"
+env_box2d.Prepend(CPPPATH=[thirdparty_dir + "include", thirdparty_dir + "src"])
+
+if env["precision"] == "double":
+    env_box2d.Append(CPPDEFINES=["BOX2D_DOUBLE_PRECISION"])
+
+# Thirdparty source files.
+
+thirdparty_sources = sorted(env_box2d.Glob(thirdparty_dir + "src/*.c"), key=lambda node: node.path)
+
+# The width-8 contact solver is compiled with AVX2 enabled for this translation unit only;
+# runtime CPU dispatch decides whether it is used. Compiling every file with AVX2 would make
+# the whole engine require an AVX2 CPU.
+w8_source = thirdparty_dir + "src/contact_solver_w8.c"
+thirdparty_sources = [source for source in thirdparty_sources if not source.path.endswith("contact_solver_w8.c")]
+
+env_thirdparty = env_box2d.Clone()
+env_thirdparty.disable_warnings()
+
+if env.msvc:
+    # Box2D is written in C17 and uses C11 features such as `_Alignas`. MSVC defaults to a
+    # pre-C11 dialect for `.c` files, so ask for C11 explicitly.
+    env_thirdparty.Append(CCFLAGS=["/std:c11"])
+
+thirdparty_obj = []
+env_thirdparty.add_source_files(thirdparty_obj, thirdparty_sources)
+env.modules_sources += thirdparty_obj
+
+simd_obj = []
+if env["arch"] in ["x86_32", "x86_64"]:
+    env_simd = env_thirdparty.Clone()
+    if env.msvc:
+        env_simd.Append(CCFLAGS=["/arch:AVX2"])
+    else:
+        env_simd.Append(CCFLAGS=["-mavx2"])
+
+    env_simd.add_source_files(simd_obj, w8_source)
+    env.modules_sources += simd_obj
+else:
+    # Non-x86 platforms have no AVX2 code path; compile the file (it is empty there).
+    env_thirdparty.add_source_files(thirdparty_obj, w8_source)
+
+# Godot module source files.
+
+module_obj = []
+
+env_box2d.add_source_files(module_obj, "*.cpp")
+env.modules_sources += module_obj
+
+# Needed to force rebuilding the module files when the thirdparty library is updated.
+env.Depends(module_obj, thirdparty_obj)
+env.Depends(module_obj, simd_obj)

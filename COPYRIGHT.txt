@@ -218,6 +218,11 @@ Comment: Basis Universal
 Copyright: 2019-2025, Binomial LLC.
 License: Apache-2.0
 
+Files: thirdparty/box2d/*
+Comment: Box2D
+Copyright: 2022-present, Erin Catto
+License: Expat
+
 Files: thirdparty/box3d/*
 Comment: Box3D
 Copyright: 2025-present, Erin Catto
