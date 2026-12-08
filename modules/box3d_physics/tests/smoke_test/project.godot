@@ -1,0 +1,16 @@
+; Engine configuration file for the Box3D physics module smoke test.
+config_version=5
+
+[application]
+
+config/name="Box3D Physics Smoke Test"
+run/main_scene="res://main.tscn"
+
+[physics]
+
+3d/physics_engine="Box3D"
+3d/run_on_separate_thread=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"

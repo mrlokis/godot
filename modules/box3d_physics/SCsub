@@ -1,0 +1,46 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+Import("env")
+Import("env_modules")
+
+env_box3d = env_modules.Clone()
+
+thirdparty_dir = "#thirdparty/box3d/"
+env_box3d.Prepend(CPPPATH=[thirdparty_dir + "include"])
+
+if env.msvc:
+    # `src/wide8.c` is only compilable with MSVC when the whole target is built with
+    # `/arch:AVX2`. That would make every Godot binary require AVX2, so fall back to the
+    # still-vectorized SSE2 width-4 kernels instead.
+    env_box3d.Append(CPPDEFINES=["BOX3D_DISABLE_AVX2"])
+
+if env["precision"] == "double":
+    env_box3d.Append(CPPDEFINES=["BOX3D_DOUBLE_PRECISION"])
+
+# Thirdparty source files.
+
+thirdparty_sources = sorted(env_box3d.Glob(thirdparty_dir + "src/*.c"), key=lambda node: node.path)
+
+env_thirdparty = env_box3d.Clone()
+env_thirdparty.disable_warnings()
+
+if env.msvc:
+    # Box3D is written in C17 and uses C11 features such as `_Alignas`. MSVC defaults to a
+    # pre-C11 dialect for `.c` files, so ask for C11 explicitly. This must not leak into
+    # the module's own C++ files, which are compiled as C++17.
+    env_thirdparty.Append(CCFLAGS=["/std:c11"])
+
+thirdparty_obj = []
+env_thirdparty.add_source_files(thirdparty_obj, thirdparty_sources)
+env.modules_sources += thirdparty_obj
+
+# Godot module source files.
+
+module_obj = []
+
+env_box3d.add_source_files(module_obj, "*.cpp")
+env.modules_sources += module_obj
+
+# Needed to force rebuilding the module files when the thirdparty library is updated.
+env.Depends(module_obj, thirdparty_obj)
