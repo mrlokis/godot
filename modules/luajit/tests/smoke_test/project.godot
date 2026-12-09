@@ -1,0 +1,5 @@
+; Engine configuration file.
+[application]
+
+config/name="LuaJIT Module Smoke Test"
+run/main_scene="res://main.tscn"

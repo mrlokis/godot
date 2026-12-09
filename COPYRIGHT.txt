@@ -431,6 +431,11 @@ Comment: Manifold
 Copyright: 2020-2026, The Manifold Authors
 License: Apache-2.0
 
+Files: thirdparty/luajit/*
+Comment: LuaJIT
+Copyright: 2005-present, Mike Pall; 1994-present, Lua.org, PUC-Rio
+License: Expat
+
 Files: thirdparty/mbedtls/*
 Comment: Mbed TLS
 Copyright: The Mbed TLS Contributors

@@ -1,0 +1,104 @@
+#!/usr/bin/env python
+import os
+import subprocess
+
+from misc.utility.scons_hints import *
+
+Import("env")
+Import("env_modules")
+
+env_luajit = env_modules.Clone()
+
+luajit_dir = "#thirdparty/luajit"
+luajit_src_dir = os.path.join(Dir(luajit_dir).abspath, "src")
+
+env_luajit.Prepend(CPPPATH=[luajit_src_dir])
+
+if env.msvc:
+    luajit_lib = os.path.join(luajit_src_dir, "lua51.lib")
+else:
+    luajit_lib = os.path.join(luajit_src_dir, "libluajit.a")
+
+
+def _find_vcvars():
+    """Returns the path to vcvars64.bat (or VsDevCmd) for the installed MSVC toolchain."""
+    program_files_x86 = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
+    vswhere = os.path.join(program_files_x86, "Microsoft Visual Studio", "Installer", "vswhere.exe")
+    if os.path.exists(vswhere):
+        try:
+            output = subprocess.check_output(
+                [
+                    vswhere,
+                    "-latest",
+                    "-products",
+                    "*",
+                    "-requires",
+                    "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                    "-property",
+                    "installationPath",
+                ],
+                text=True,
+            ).strip()
+        except (OSError, subprocess.CalledProcessError):
+            output = ""
+        if output:
+            candidate = os.path.join(output, "VC", "Auxiliary", "Build", "vcvars64.bat")
+            if os.path.exists(candidate):
+                return candidate
+    return None
+
+
+def _build_luajit_msvc(target, source, env):
+    if os.path.exists(luajit_lib):
+        return
+
+    child_env = dict(os.environ)
+    child_env.update(env.get("ENV", {}))
+
+    # LuaJIT's static build uses the compiler's default CRT. Match Godot's choice for
+    # Windows so that we don't mix /MT and /MD object files in one binary.
+    if not env.get("use_static_cpp", True):
+        child_env["CL"] = (child_env.get("CL", "") + " /MD").strip()
+
+    command = "msvcbuild.bat static"
+    if not child_env.get("INCLUDE"):
+        vcvars = _find_vcvars()
+        if vcvars is None:
+            raise RuntimeError(
+                "LuaJIT: MSVC environment not found. Build Godot from a Visual Studio "
+                "developer prompt or make sure vswhere.exe can locate the VC tools."
+            )
+        command = 'call "{}" >nul && {}'.format(vcvars, command)
+
+    print("Building LuaJIT: %s" % command)
+    subprocess.run(["cmd", "/c", command], cwd=luajit_src_dir, env=child_env, check=True)
+
+    if not os.path.exists(luajit_lib):
+        raise RuntimeError("LuaJIT build did not produce %s" % luajit_lib)
+
+
+def _build_luajit_unix(target, source, env):
+    if os.path.exists(luajit_lib):
+        return
+
+    print("Building LuaJIT (make)")
+    subprocess.run(["make", "-C", luajit_src_dir, "libluajit.a"], env=dict(os.environ), check=True)
+
+    if not os.path.exists(luajit_lib):
+        raise RuntimeError("LuaJIT build did not produce %s" % luajit_lib)
+
+
+luajit_action = _build_luajit_msvc if env.msvc else _build_luajit_unix
+luajit_lib_node = env.Command(luajit_lib, [], luajit_action)
+
+module_obj = []
+env_luajit.add_source_files(module_obj, "*.cpp")
+env.modules_sources += module_obj
+
+env.Depends(module_obj, luajit_lib_node)
+env.Append(LIBS=[env.File(luajit_lib)])
+
+if env["platform"] == "linuxbsd":
+    env.Append(LIBS=["dl", "m"])
+elif env["platform"] == "macos":
+    env.Append(LIBS=["m"])

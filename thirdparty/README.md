@@ -731,6 +731,24 @@ Patches:
 - `0001-missing-include.patch` ([GH-120018](https://github.com/godotengine/godot/pull/120018))
 
 
+## luajit
+
+- Upstream: https://github.com/LuaJIT/LuaJIT
+- Version: 2.1 (rolling, b82d612)
+- License: MIT
+
+Files extracted from upstream source:
+
+- `src/` folder (including `host/` build tools)
+- `dynasm/` folder
+- `Makefile`
+- `COPYRIGHT` and `README`
+- `.relver` pinned to a fixed release timestamp
+
+The library is compiled from the vendored sources by the `luajit` module; see
+`modules/luajit/README.md`.
+
+
 ## mbedtls
 
 - Upstream: https://github.com/Mbed-TLS/mbedtls
